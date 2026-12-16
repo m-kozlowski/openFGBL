@@ -1,0 +1,75 @@
+OpenFGBL License, Version 1.0
+
+Copyright (c) 2026 OpenFGBL contributors
+
+1. Permission
+
+This license covers the OpenFGBL code and documentation released under it
+(the "Software"), including modified copies and copies embedded in larger
+works. Separately licensed components remain under their own terms.
+
+Subject to the conditions below, the copyright holders grant everyone a
+worldwide, non-exclusive, royalty-free license for the duration of copyright
+to use, run, copy, build, install, modify, translate, combine, publish,
+make available online and distribute the Software in source or binary form
+for any purpose. You may charge any price for copies, products or services.
+You need not publish source code or your changes.
+
+2. Origin and modifications
+
+You must not misrepresent authorship, imply project endorsement without
+permission or present your fees as charges required by the project.
+
+The "Project Notice" is the following statement or a faithful translation
+that preserves the full repository URL.
+
+    The original OpenFGBL source code is available free of charge at
+    https://github.com/m-kozlowski/openFGBL
+
+For modified versions, add a clear statement to each required Project
+Notice that the version offered or supplied is a modified version of
+OpenFGBL. Building unchanged sources with documented build options,
+including key selection, does not by itself count as modification.
+
+3. Distribution
+
+When distributing source, retain the applicable copyright notices and
+this license. Clearly identify modified versions.
+
+When supplying a binary, including in a firmware image or on a device,
+give the recipient the Project Notice and either this license or a link
+to it. The repository URL can serve as that link if this license is
+available there. You may use the delivery message, download page,
+packaging or accompanying documentation. No on-device display is required.
+
+One message may satisfy both this section and section 4(b) if it meets
+both sets of requirements and accurately describes the version supplied.
+Private, unpaid installation for another person requires no notice if
+you supply no separate copy.
+
+4. Paid installation and supply
+
+If you offer or provide paid installation of the Software or sell a
+firmware image containing it, you must meet both requirements below.
+
+(a) Display the Project Notice prominently in each public offer covering
+    that work, even if the offer does not name OpenFGBL.
+
+(b) Give the Project Notice directly to each customer before they place
+    a binding order or make any payment, including a deposit, whichever
+    comes first. A quote, direct message or checkout screen may be used.
+    A public listing alone is insufficient.
+
+This section applies even when the work is bundled with other services
+or only labor is billed. It does not apply to the sale of a device with
+the Software already installed unless installation is also offered as a
+service. Section 3 applies in either case.
+
+5. Warranty and liability
+
+To the fullest extent permitted by law, the copyright holders and
+contributors provide the Software as is, disclaim all warranties,
+including fitness for a particular purpose and merchantability, and
+accept no liability for loss or damage arising from the Software or
+its use. This license leaves intact all rights that applicable law
+prevents the parties from limiting.

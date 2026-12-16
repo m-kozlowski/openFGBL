@@ -1,0 +1,17 @@
+# Copy to config.local. Values on the make command line override environment
+# variables, which override this file. Run make config to check the result.
+
+# Leave PUBLIC_KEYS unset to discover keys/resmed.pem and keys/owner.pem
+# in that order. An explicit list requires every listed file.
+# Leave the right side of the assignment empty to build without keys.
+# PUBLIC_KEYS = keys/resmed.pem keys/owner.pem
+
+REQUIRE_OTA0006_SIGNATURE = 0
+
+# Require signatures on both CONF and APPL at boot, during OTA and before
+# enabling flash protection.
+REQUIRE_APCX_SIGNATURES = 0
+
+# Reject FGBL and FGCB targets in each OTA format independently.
+DISALLOW_OTA0005_FGBL = 0
+DISALLOW_OTA0006_FGBL = 0

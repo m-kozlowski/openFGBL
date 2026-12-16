@@ -1,0 +1,3 @@
+[submodule "fgbl-service-core"]
+	path = third_party/fgbl-service-core
+	url = https://github.com/m-kozlowski/fgbl-service-core.git
