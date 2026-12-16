@@ -8,6 +8,7 @@
 #include "openfgbl/storage_stm32h753.h"
 #include "signature.h"
 #include "service_flash.h"
+#include "service_ble.h"
 #include "stm32h753xx.h"
 
 extern volatile uint32_t openfgbl_itcm_manifest[];
@@ -62,6 +63,7 @@ static void service_after_send(void *context, uint8_t command)
     if (command == OPENFGBL_SERVICE_ENABLE_SECURITY) {
         openfgbl_backup_write(3, OPENFGBL_BKP3_ENABLE_SECURITY);
     } else if (command == FGBL_SERVICE_RESET) {
+        openfgbl_ble_stop();
         openfgbl_fdcan_stop();
         openfgbl_system_reset();
     }
@@ -103,7 +105,20 @@ static __attribute__((noreturn)) void service_loop(OpenFgblBootAction reason, bo
             failures = 0;
             commands.scan.remaining = FGBL_DIAG_COMPLETE;
             fgbl_service_init(&service, io, openfgbl_service_request, &commands);
-            while (openfgbl_fdcan_clock_ready()) fgbl_service_poll(&service);
+            openfgbl_ble_start(&service);
+            while (openfgbl_fdcan_clock_ready()) {
+                if (openfgbl_ble_active()) {
+                    /* Keep stale CAN fragments out of the next session. */
+                    uint8_t frame[8], length;
+                    io.housekeeping(io.context);
+                    io.receive(io.context, frame, &length);
+                } else {
+                    fgbl_service_poll(&service);
+                    if (service.receiving || service.pending) continue;
+                }
+                openfgbl_ble_poll();
+            }
+            openfgbl_ble_stop();
         } else if (++failures == 3) {
             rescue_if_protected();
             failures = 0;

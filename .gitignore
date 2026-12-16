@@ -1,5 +1,7 @@
 build/
 /config.local
 __pycache__/
-/keys/*
+/keys/**
 !/keys/resmed.pem
+!/keys/ble/
+!/keys/ble/README.md

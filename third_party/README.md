@@ -16,8 +16,9 @@ uses the [BSD 2-Clause license][lz4-license]. A local modification to the
 safe decoder rejects zero match distances on all three decode paths.
 Include both copyright notices and licenses when distributing binaries.
 
-Signature verification uses the i31 RSA-PSS verifier, MGF1 and SHA-256 from
-[BearSSL 7bea48e][bearssl] by Thomas Pornin under the
+[BearSSL 7bea48e][bearssl] by Thomas Pornin provides the i31 RSA-PSS
+verifier, MGF1 and SHA-256 for signature checks. BLE uses its m31 X25519,
+ChaCha20, Poly1305, SHA-256, HMAC and HKDF implementations under the same
 [MIT license](bearssl/LICENSE.txt). The subset includes the public headers
 required by BearSSL's internal header. Trailing whitespace is normalized
 and one comment is transliterated to ASCII.

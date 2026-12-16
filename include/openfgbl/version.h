@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #define OPENFGBL_MAJOR 0
-#define OPENFGBL_MINOR 11
+#define OPENFGBL_MINOR 12
 #define OPENFGBL_PATCH 0
 #define OPENFGBL_NAME "OpenFGBL"
 #define OPENFGBL_STR_(x) #x

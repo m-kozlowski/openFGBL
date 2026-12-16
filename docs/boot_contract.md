@@ -22,12 +22,13 @@ operation.
   - [Integrity and installation](#integrity-and-installation)
   - [Installation results](#installation-results)
   - [Settings and interrupted resets](#settings-and-interrupted-resets)
-- [CAN service](#can-service)
+- [Service protocol](#service-protocol)
+  - [BLE transport](#ble-transport)
   - [Internal flash retries](#internal-flash-retries)
   - [Diagnostics](#diagnostics)
   - [Security info](#security-info)
 - [FGBL protection](#fgbl-protection)
-  - [CAN command results](#can-command-results)
+  - [Service command results](#service-command-results)
 
 ## Image layout
 
@@ -352,15 +353,65 @@ APPL owns the fault state in `BKP7R` and `BKP8R`. Its separate bulk reset
 path clears backup SRAM and `BKP0R` through `BKP30R`, including pending
 requests, then records completion in `BKP6R`.
 
-## CAN service
+## Service protocol
 
 OpenFGBL implements the [shared service protocol][protocol]. The `INFO`
 build ID is `OpenFGBL X.Y.Z`. The build ID and policy describe the
 running image until reset, even during replacement of FGBL.
 
+### BLE transport
+
+BLE carries the same [service packets][protocol] as CAN. The host MUST
+connect to the `OpenFGBL-` advertisement for the intended device and
+subscribe to notifications. The suffix is eight uppercase hex digits.
+
+| Host operation | Characteristic UUID |
+|----------------|---------------------|
+| Write | `a6220002-35f1-4b20-afae-cb089d2044aa` |
+| Subscribe | `a6220003-35f1-4b20-afae-cb089d2044aa` |
+
+Each connection starts a [Noise XN](https://noiseprotocol.org/noise.html)
+handshake. The host MUST initiate `Noise_XN_25519_ChaChaPoly_SHA256` with
+the ASCII prologue `OpenFGBL BLE v1` without a terminator. OpenFGBL
+authenticates the host's X25519 key. The device has no static Noise key.
+
+Each handshake or transport message has a two-byte little-endian prefix.
+It counts the bytes following the prefix, including any authentication
+tags. Each GATT write or notification carries consecutive bytes of one
+framed message. The fragment limit is the smaller of 244 bytes and the
+ATT MTU minus three. The host SHOULD fill each write to that limit.
+
+| Sender | Message bytes after prefix | Noise handshake payload |
+|--------|---------------------------:|-------------------------|
+| Host | 32 | Empty |
+| OpenFGBL | 48 | Empty |
+| Host | 65 | One byte, `0x00` for one connection or `0x01` to reuse local approval |
+
+The host MUST complete the handshake within 30 seconds of connection.
+A one-time client MUST generate a fresh static key for each connection.
+For `0x01`, the host MUST use the same static key to claim a
+[previous approval](recovery.md#connect-over-ble).
+
+All subsequent messages use Noise transport encryption with a 16-byte
+tag per message. OpenFGBL sends a single plaintext byte inside each
+approval message. `0x00` requests a button press within 30 seconds.
+`0x01` grants access and can arrive immediately. The host MUST wait for
+`0x01` before sending service requests. The approved connection owns
+the service until it closes or loses its subscription.
+
+Each request or reply occupies one Noise message. The host MUST wait
+for the full reply before sending another request. A failed authentication
+tag or a gap of two seconds in a partial request ends the connection.
+
+After validating a successful `RESET` or `ENABLE_SECURITY` reply, the
+host MUST send an encrypted receipt within two seconds. Its four-byte
+plaintext contains `0x06`, the command byte and the reply sequence in
+little-endian order. OpenFGBL performs the deferred action only after
+a matching receipt.
+
 ### Internal flash retries
 
-For `FGCB`, CAN service retries a failed erase, program or readback once
+For `FGCB`, the service retries a failed erase, program or readback once
 per request while the sector is writable and the supply is stable. A
 `WRITE` or `WRITE_LZ4` that crosses a sector boundary shares this retry
 between both fragments. The service refuses to overwrite nonblank data.
@@ -451,18 +502,18 @@ and bootloader-specific replies.
 
 The bootloader refuses reads overlapping secure flash. While MCU `SECURITY`
 is active, it also refuses internal flash reads during option programming
-or bank swapping. Replacing FGBL over CAN or OTA requires MCU `SECURITY`
-to be clear.
+or bank swapping. Replacing FGBL through the service or OTA requires
+MCU `SECURITY` to be clear.
 
 ## FGBL protection
 
-APPL and CAN service can both request protection of the FGBL sector.
+APPL and the service can both request protection of the FGBL sector.
 APPL accepts the `EnableSecurity` RPC when `_SBA=Yes` and writes the
 protection request to [`BKP3R`](#backup-registers) for the next reset.
 
 | ID | Command | Meaning of success |
 |----|---------|--------------------|
-| `0x0d` | `ENABLE_SECURITY` | Installed images passed validation. OpenFGBL queues protection in `BKP3R` after the controller confirms transmission of the reply. |
+| `0x0d` | `ENABLE_SECURITY` | Installed images passed validation. OpenFGBL queues protection in `BKP3R` after CAN transmission or the BLE host receipt confirms delivery. |
 | `0x0e` | `DISABLE_SECURITY` | OpenFGBL verified that protection is off before replying. |
 
 The host MUST send an empty payload with either command. Success replies
@@ -485,7 +536,7 @@ change can leave an empty area with MCU `SECURITY` still active. A
 repeated request resumes at the remaining step. If protection is
 already off, a valid request succeeds without programming options.
 
-### CAN command results
+### Service command results
 
 OpenFGBL defines `SecurityConflict` (`0x0e`) for an incompatible flash
 option state. Both commands require an empty bank 2 secure area. The

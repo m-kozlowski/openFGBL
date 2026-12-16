@@ -3,8 +3,12 @@
 
 # Leave PUBLIC_KEYS unset to discover keys/resmed.pem and keys/owner.pem
 # in that order. An explicit list requires every listed file.
-# Leave the right side of the assignment empty to build without keys.
+# Leave the right side of the assignment empty to build without RSA keys.
 # PUBLIC_KEYS = keys/resmed.pem keys/owner.pem
+
+# The default trusts all X25519 public keys in keys/ble/*.pem.
+# Set an empty list to require Start/Stop for each new client.
+# BLE_TRUSTED_KEYS = keys/ble/as11dev.pub.pem
 
 REQUIRE_OTA0006_SIGNATURE = 0
 

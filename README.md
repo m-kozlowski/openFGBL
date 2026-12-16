@@ -10,8 +10,9 @@ and application (APPL) even when you cannot read out the original FGBL.
 OpenFGBL lets you boot the device with just those two regions restored,
 either unchanged or patched with Airbreak.
 
-OpenFGBL adds a [CAN service interface](docs/recovery.md) that works
-even when APPL cannot start. Use it to
+OpenFGBL adds a [service interface](docs/recovery.md) over CAN and
+[Bluetooth Low Energy (BLE)](docs/recovery.md#connect-over-ble). Even
+when APPL cannot start, you can
 [diagnose a boot failure](docs/recovery.md#find-the-entry-reason),
 install firmware, back up and restore internal flash and SPI NOR, read
 and write RAM and RTC backup registers, and manage FGBL protection.
@@ -47,7 +48,7 @@ Use `build/openfgbl-image.bin` for installation. It contains the complete
 
 ## Identify the running build
 
-In CAN service, run [`service info`][info] and read the `FGBL` line.
+In service mode, run [`service info`][info] and read the `FGBL` line.
 On an [Airbreak-patched APPL][airbreak] with `patch-airbreak-info`, query
 `OpenFgblVersion` for the version and `OpenFgblPolicy` for the
 [build policy](docs/boot_contract.md#openfgbl-manifest).
@@ -70,12 +71,15 @@ depend on the OTA format and target.
 ## Build configuration
 
 Copy [config.example](config.example) to `config.local` for persistent
-settings. Each setting takes its value from the first available source in
-this order.
+settings. To load another file instead, pass
+`OPENFGBL_CONFIG=../openfgbl.config` to `make` or `make config`. An explicit
+path must point to an existing file.
+
+Each setting takes its value from the first available source in this order.
 
 1. Assignment on the `make` command line
 2. Environment variable
-3. `config.local`
+3. Selected configuration file
 4. Built-in default
 
 Run `make config` to see the effective settings, ordered public key paths,
@@ -121,9 +125,26 @@ PUBLIC_KEYS="keys/owner.pem keys/resmed.pem" make
 PUBLIC_KEYS="" make
 ```
 
+## Trusted BLE clients
+
+By default, `make` includes the X25519 public keys in `keys/ble/*.pem`
+in filename order. Each trusted client can use the full BLE service
+without pressing Start/Stop, including after a reset.
+
+[Generate a key pair](keys/ble/README.md) for each device and
+[configure the client][ble-client] with the private key.
+
+Set `BLE_TRUSTED_KEYS` to replace the defaults with a space-separated list
+of PEM paths. An empty list builds without trusted clients.
+
+```sh
+make BLE_TRUSTED_KEYS=keys/ble/bedroom.pub.pem
+make BLE_TRUSTED_KEYS=
+```
+
 ## Technical references
 
-- [CAN service and recovery](docs/recovery.md) for diagnosis and repair
+- [Service and recovery](docs/recovery.md) for diagnosis and repair
 - [Boot contract](docs/boot_contract.md) for APPL and host tools
 
 ## License
@@ -137,3 +158,4 @@ documentation. See sections 3 and 4 for distribution and paid installation.
 [boot-info]: docs/boot_contract.md#boot-info
 [info]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/tools/as11_flash.md#info--reset
 [airbreak]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/as11/patch_airbreak_info.md#openfgbl-version-and-policy
+[ble-client]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/tools/as11_flash.md#openfgbl-over-ble

@@ -7,6 +7,7 @@ MEMORY
     FLASH_CODE    (rx) : ORIGIN = 0x08004030, LENGTH = 0x1bfce
     DTCM         (rwx) : ORIGIN = 0x20000000, LENGTH = 0x20000
     SRAM1        (rw)  : ORIGIN = 0x30000000, LENGTH = 0x20000
+    SRAM2        (rw)  : ORIGIN = 0x30020000, LENGTH = 0x20000
     AXI          (rwx) : ORIGIN = 0x24000000, LENGTH = 0x80000
 }
 
@@ -92,6 +93,11 @@ SECTIONS
         *(.sector_copy)
     } > SRAM1
 
+    .ble_rx (NOLOAD) :
+    {
+        *(.ble_rx)
+    } > SRAM2
+
     /DISCARD/ : { *(.comment) *(.note*) }
 }
 
@@ -103,4 +109,5 @@ ASSERT(SIZEOF(.boot_id) == 0x24, "legacy boot ID must be 36 bytes")
 ASSERT(ADDR(.manifest) == 0x08004024 && SIZEOF(.manifest) == 12, "manifest layout")
 ASSERT(__data_load + SIZEOF(.data) <= ORIGIN(FLASH_CODE) + LENGTH(FLASH_CODE), "flash data exceeds FGBL")
 ASSERT(__bss_end <= __stack_limit, "DTCM data overlaps the stack")
+ASSERT(SIZEOF(.ble_rx) == 8192, "BLE receive ring must fit 8 KiB")
 ASSERT(SIZEOF(.sector_copy) == LENGTH(SRAM1), "CAN sector copy must fit SRAM1")

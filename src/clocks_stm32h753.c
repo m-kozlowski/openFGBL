@@ -1,6 +1,7 @@
 #include "openfgbl/platform_stm32h753.h"
 #include "stm32h753xx.h"
 #include "openfgbl/diagnostics.h"
+#include "ble_uart.h"
 
 bool openfgbl_wait_flag(volatile uint32_t *reg, uint32_t mask)
 {
@@ -137,10 +138,32 @@ void openfgbl_adc_clock_stop(void)
 
 /* After reset the mux may still need edges from APPL's previous source.
  * Keep both inputs running during each transition (RM0433 8.5.10). */
+static bool start_pll3q(void)
+{
+    return !plls_unavailable && (RCC->PLLCFGR & RCC_PLLCFGR_DIVQ3EN) &&
+           start_peripheral_pll(RCC_CR_PLL3ON, RCC_CR_PLL3RDY);
+}
+
+uint32_t ble_uart_clock_start(void)
+{
+    /* APPL uses PLL3Q. Complete the reset transition to PCLK1 before
+     * touching USART2, even if the selector already reads zero. */
+    if (!start_pll3q()) return 0;
+    RCC->D2CCIP2R &= ~RCC_D2CCIP2R_USART28SEL;
+    return (RCC->CFGR & RCC_CFGR_SWS) == RCC_CFGR_SWS_PLL1 ? 50000000u : 32000000u;
+}
+
+void ble_uart_clock_release(void)
+{
+    /* USART2 is on PCLK1 after REACK/TEACK. SPI5 may still need PLL3Q. */
+    if (RCC->APB2ENR & RCC_APB2ENR_SPI5EN) return;
+    RCC->CR &= ~RCC_CR_PLL3ON;
+    (void)clock_wait(&RCC->CR, RCC_CR_PLL3RDY, 0);
+}
+
 bool openfgbl_spi_clock_start(void)
 {
-    if (plls_unavailable) return false;
-    if (!start_peripheral_pll(RCC_CR_PLL3ON, RCC_CR_PLL3RDY)) return false;
+    if (!start_pll3q()) return false;
     RCC->D2CCIP1R = (RCC->D2CCIP1R & ~RCC_D2CCIP1R_SPI45SEL) | RCC_D2CCIP1R_SPI45SEL_1;
     return true;
 }

@@ -1,12 +1,13 @@
-# CAN service and recovery
+# Service and recovery
 
-Use CAN service to inspect a device that cannot start APPL or to repair
+Use CAN or BLE to inspect a device that cannot start APPL or to repair
 an interrupted update. Before connecting, read the
 [warnings in the README](../README.md#before-you-start).
 
 ## Contents
 
 - [Enter CAN service](#enter-can-service)
+- [Connect over BLE](#connect-over-ble)
 - [Read the indicators](#read-the-indicators)
 - [Find the entry reason](#find-the-entry-reason)
 - [Recover an interrupted write](#recover-an-interrupted-write)
@@ -46,6 +47,29 @@ Before writing, run [`service diagnostics`][diagnostics]. If
 `Write readiness` shows `Flash timing unconfirmed` or
 `Voltage scaling unconfirmed`, the session permits only reads, status
 queries and reset.
+
+## Connect over BLE
+
+OpenFGBL advertises as `OpenFGBL-XXXXXXXX` while in service mode. To
+connect without a CAN adapter, hold Start/Stop during power-on and
+release it when the indicator starts alternating white and green.
+
+1. Find the advertised name with a BLE scanner. Use the full name in
+   place of the example below. You can also use the device address or
+   an existing Air11 alias.
+2. Run `as11_flash.py -d ble:OpenFGBL-1234ABCD service diagnostics`.
+3. If the client asks for confirmation, press and release Start/Stop
+   within 30 seconds. This grants the connected client full service access.
+
+By default, the tool uses a new key for each connection. To reuse an
+approval, [configure a client key][ble-client] for the device. OpenFGBL
+remembers the last such key you approved until reset. Approving a
+different persistent key replaces it. One-time connections and
+[clients trusted at build time](../README.md#trusted-ble-clients) leave
+that approval in place.
+
+CAN resumes when the BLE client disconnects. If the device is in
+service mode but the radio is unavailable, connect over CAN.
 
 ## Read the indicators
 
@@ -94,7 +118,7 @@ time of the scan, so they can differ from the failure at entry.
 ## Recover an interrupted write
 
 **If an FGBL write fails, do not reset or power off the device.**
-CAN service runs from RAM and can still accept a new image even if
+The service runs from RAM and can still accept a new image even if
 the bootloader sector has been erased. If the device resets before
 FGBL is restored, recovery may require SWD.
 
@@ -106,7 +130,7 @@ installation.
    identifies the bootloader running from RAM, even if its sector in
    flash is blank. Check `Installed firmware` and `Failed flash sectors`.
    The latter lists [sectors marked][marks] after failed operations.
-   CAN service blocks all internal flash programming until every marked
+   The service blocks all internal flash programming until every marked
    sector has been successfully erased.
    After an interrupted OTA installation, check the whole target.
    OpenFGBL erases it before programming the first sector.
@@ -160,7 +184,7 @@ a [protection change][protection]. After either command succeeds,
   OpenFGBL verifies that protection is off. An incompatible option layout
   can require recovery through SWD and a flash erase.
 
-If the reply is lost and CAN service is still running, check the current
+If the reply is lost and the service is still running, check the current
 protection and any outstanding request before repeating the command.
 
 - [`service security-info`][info] shows the current hardware flags.
@@ -201,3 +225,4 @@ the rescue image cannot run.
 [write]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/tools/as11_flash.md#write-storage
 [rtc]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/tools/as11_flash.md#rtc-backup-registers
 [get]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/tools/as11_config.md#get
+[ble-client]: https://github.com/m-kozlowski/airbreak-plus/blob/master/docs/tools/as11_flash.md#openfgbl-over-ble

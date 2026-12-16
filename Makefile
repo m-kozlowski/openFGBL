@@ -28,7 +28,8 @@ ARM_DEPS += $(wildcard $(BEARSSL)/inc/*.h $(BEARSSL)/src/*.h)
 MODEL = src/boot_contract.c $(CORE)/src/storage.c $(CORE)/src/service.c
 OTA = src/upgrade_file.c src/ota.c
 PLATFORM_ARM = src/startup_stm32h753.S src/platform_stm32h753.c src/clocks_stm32h753.c src/supply_stm32h753.c src/boot_id.c
-SERVICE_ARM = src/flash_read.S src/service_flash.c src/flash_sector.c src/lz4_block.c $(CORE)/src/commands.c $(CORE)/src/fdcan.c $(CORE)/src/memory.c src/service_commands.c src/diagnostics.c src/service_fdcan.c src/nor_stm32h753.c src/storage_stm32h753.c
+BLE = src/service_ble.c src/ble_uart.c src/ble_ncp.c src/ble_noise.c src/ble_random.c
+SERVICE_ARM = src/flash_read.S src/service_flash.c src/flash_sector.c src/lz4_block.c $(CORE)/src/commands.c $(CORE)/src/fdcan.c $(CORE)/src/memory.c src/service_commands.c src/diagnostics.c src/service_fdcan.c $(BLE) src/nor_stm32h753.c src/storage_stm32h753.c
 
 ARM_SOURCES = $(PLATFORM_ARM) $(SERVICE_ARM) $(OTA) $(CRYPTO) src/memory.c src/boot_main.c $(MODEL) $(BUILD)/public_keys.c
 
